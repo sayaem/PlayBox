@@ -1,0 +1,6 @@
+{
+  "name": "PlayBox",
+  "description": "Unified local audio and video media player for Android. Everything you play. One place.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
