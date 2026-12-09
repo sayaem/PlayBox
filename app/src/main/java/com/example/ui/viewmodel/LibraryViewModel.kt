@@ -17,6 +17,7 @@ import com.example.domain.repository.LibrarySearchResult
 import com.example.domain.repository.MediaHistoryRecord
 import com.example.domain.repository.MediaLibraryRepository
 import com.example.domain.repository.PlaybackRepository
+import com.example.domain.repository.StreamHistoryRecord
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +84,11 @@ class LibraryViewModel(
   val playlists: StateFlow<List<PlaylistSummary>> =
     mediaLibraryRepository
       .observePlaylists()
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  val recentStreams: StateFlow<List<StreamHistoryRecord>> =
+    mediaLibraryRepository
+      .observeRecentStreams()
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
   val albums: StateFlow<List<AlbumSummary>> =
@@ -336,6 +342,18 @@ class LibraryViewModel(
         durationMs = durationMs,
       )
     }
+  }
+
+  fun recordStreamUrl(url: String, title: String, formatLabel: String) {
+    viewModelScope.launch { mediaLibraryRepository.recordStreamUrl(url, title, formatLabel) }
+  }
+
+  fun removeRecentStream(url: String) {
+    viewModelScope.launch { mediaLibraryRepository.removeRecentStream(url) }
+  }
+
+  fun clearRecentStreams() {
+    viewModelScope.launch { mediaLibraryRepository.clearRecentStreams() }
   }
 
   companion object {

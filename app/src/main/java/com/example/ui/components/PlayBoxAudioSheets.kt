@@ -99,7 +99,7 @@ fun QueueBottomSheet(
 ) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.testTag("queue_bottom_sheet"),
   ) {
     Column(
@@ -127,8 +127,9 @@ fun QueueBottomSheet(
             onClick = onClearUpcoming,
             modifier = Modifier.minimumInteractiveComponentSize().testTag("queue_clear_upcoming"),
           ) {
-            Icon(Icons.Rounded.ClearAll, contentDescription = null)
-            Text("Clear Upcoming")
+            Icon(Icons.Rounded.ClearAll, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(4.dp))
+            Text("Clear Upcoming", style = MaterialTheme.typography.labelLarge)
           }
         }
       }
@@ -249,7 +250,7 @@ fun EqualizerBottomSheet(
 ) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.testTag("equalizer_bottom_sheet"),
   ) {
     Column(
@@ -318,7 +319,7 @@ fun EqualizerBottomSheet(
                 selected = equalizerState.currentPresetIndex == idx,
                 enabled = equalizerState.isEnabled,
                 onClick = { onSelectPreset(idx) },
-                label = { Text(name) },
+                label = { Text(name, style = MaterialTheme.typography.labelMedium) },
                 modifier = Modifier.minimumInteractiveComponentSize(),
               )
             }

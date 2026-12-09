@@ -10,11 +10,16 @@ object PlayBoxDimens {
   val SpaceLg = 24.dp
   val SpaceXl = 32.dp
 
-  val ScreenHorizontalPadding = 20.dp
-  val MaxContentWidth = 720.dp
-  val MiniPlayerHeight = 68.dp
+  val ScreenHorizontalPadding = 16.dp
+  val MaxContentWidth = 840.dp
+  val MiniPlayerHeight = 56.dp
+  val BottomBarHeight = 58.dp
   val MinTouchTarget = 48.dp
-  val ArtworkCorner = 12.dp
-  val CardCorner = 18.dp
-  val HeroHeight = 168.dp
+  val ArtworkCorner = 8.dp
+  val PosterCorner = 8.dp
+  val CardCorner = 10.dp
+  val VideoRowThumbWidth = 124.dp
+  val VideoRowThumbHeight = 70.dp
+  val PortraitCardWidth = 132.dp
+  val LandscapeCardWidth = 216.dp
 }

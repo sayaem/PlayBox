@@ -4,33 +4,40 @@
     <string name="tagline">Everything you play. One place.</string>
     <string name="nav_home">Home</string>
     <string name="nav_music">Music</string>
-    <string name="nav_videos">Videos</string>
+    <string name="nav_stream">Stream</string>
     <string name="nav_search">Search</string>
     <string name="nav_settings">Settings</string>
     <string name="playback_channel_name">PlayBox Playback</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
 
     <!-- Home -->
-    <string name="home_quick_music">Music Library</string>
-    <string name="home_quick_videos">Video Library</string>
+    <string name="home_subtitle">Local video &amp; audio library</string>
     <string name="home_continue_watching">Continue Watching</string>
-    <string name="home_recently_played">Recently Played</string>
     <string name="home_recently_added">Recently Added</string>
-    <string name="home_favourites">Favourite Media</string>
+    <string name="home_recently_played">Recently Played</string>
+    <string name="home_all_videos">All Videos</string>
+    <string name="home_large_videos">Large Videos</string>
+    <string name="home_long_videos">Long Videos</string>
+    <string name="home_short_videos">Short Clips</string>
+    <string name="home_favourites">Favourites</string>
 
     <!-- Permissions -->
-    <string name="permission_needed_title">Access Local Media</string>
-    <string name="permission_needed_body">Allow PlayBox to read your on-device audio and video files. Everything stays offline on your device.</string>
-    <string name="permission_partial_body">Partial media access granted. Grant both audio and video access for the complete PlayBox library.</string>
-    <string name="permission_grant_cta">Grant Access</string>
+    <string name="permission_needed_title">Local media access needed</string>
+    <string name="permission_needed_body">Allow access to discover audio and video files stored on your device.</string>
+    <string name="permission_partial_body">Partial access enabled. Grant full access to display your complete library.</string>
+    <string name="permission_grant_cta">Allow</string>
+
+    <!-- Stream -->
+    <string name="stream_subtitle">Play direct video URLs and adaptive streams</string>
+    <string name="stream_url_hint">https://example.com/video.mp4 or .m3u8</string>
 
     <!-- Search -->
-    <string name="search_placeholder">Search songs, albums, artists, or videos</string>
-    <string name="search_empty_title">Search Your Media</string>
-    <string name="search_empty_body">Find local songs, albums, artists, and videos by title or folder name.</string>
+    <string name="search_placeholder">Search videos, songs, albums, artists</string>
+    <string name="search_empty_title">Find anything in PlayBox</string>
+    <string name="search_empty_body">Search by video title, song, album, artist, or filename.</string>
 
     <!-- Settings & Legal -->
     <string name="settings_about_title">About PlayBox</string>
     <string name="settings_privacy_title">Privacy Policy</string>
-    <string name="settings_privacy_body">PlayBox is an offline-first local media player. No account or registration is required, and your local audio, video, playlists, and playback history stay privately on your device. When your device is online, PlayBox may load non-intrusive ads via Google AdMob outside active playback, respecting your regional privacy consent preferences.</string>
+    <string name="settings_privacy_body">PlayBox is a local-first audio and video player. No account or registration is required, and your media library, playlists, and playback history stay privately on your device. Stream playback connects only to the network video URL you explicitly open. When online, PlayBox may load non-intrusive Google AdMob ads outside active playback, respecting your regional consent choices.</string>
 </resources>

@@ -72,7 +72,7 @@ fun MediaOptionsBottomSheet(
 ) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.testTag("media_options_sheet"),
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
@@ -90,7 +90,7 @@ fun MediaOptionsBottomSheet(
       }
 
       ListItem(
-        headlineContent = { Text("Play Now") },
+        headlineContent = { Text("Play Now", style = MaterialTheme.typography.titleSmall) },
         leadingContent = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
         modifier = Modifier.clickable {
           onPlay()
@@ -100,7 +100,7 @@ fun MediaOptionsBottomSheet(
 
       if (onPlayNext != null) {
         ListItem(
-          headlineContent = { Text("Play Next") },
+          headlineContent = { Text("Play Next", style = MaterialTheme.typography.titleSmall) },
           leadingContent = {
             Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null)
           },
@@ -113,7 +113,7 @@ fun MediaOptionsBottomSheet(
 
       if (onAddToQueue != null) {
         ListItem(
-          headlineContent = { Text("Add to Queue") },
+          headlineContent = { Text("Add to Queue", style = MaterialTheme.typography.titleSmall) },
           leadingContent = { Icon(Icons.Rounded.AddToQueue, contentDescription = null) },
           modifier = Modifier.clickable {
             onAddToQueue()
@@ -124,7 +124,10 @@ fun MediaOptionsBottomSheet(
 
       ListItem(
         headlineContent = {
-          Text(if (isFavourite) "Remove from Favourites" else "Add to Favourites")
+          Text(
+            text = if (isFavourite) "Remove from Favourites" else "Add to Favourites",
+            style = MaterialTheme.typography.titleSmall,
+          )
         },
         leadingContent = {
           Icon(
@@ -141,7 +144,7 @@ fun MediaOptionsBottomSheet(
 
       if (onAddToPlaylist != null) {
         ListItem(
-          headlineContent = { Text("Add to Playlist") },
+          headlineContent = { Text("Add to Playlist", style = MaterialTheme.typography.titleSmall) },
           leadingContent = {
             Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null)
           },
@@ -153,7 +156,7 @@ fun MediaOptionsBottomSheet(
       }
 
       ListItem(
-        headlineContent = { Text("File Details") },
+        headlineContent = { Text("File Details", style = MaterialTheme.typography.titleSmall) },
         leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
         modifier = Modifier.clickable {
           onDismiss()
@@ -174,7 +177,7 @@ fun AddToPlaylistSheet(
 ) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.testTag("add_to_playlist_sheet"),
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
@@ -191,7 +194,7 @@ fun AddToPlaylistSheet(
           modifier = Modifier.minimumInteractiveComponentSize(),
         ) {
           Icon(Icons.Rounded.Add, contentDescription = null)
-          Text("New")
+          Text("New", style = MaterialTheme.typography.labelLarge)
         }
       }
 
@@ -207,8 +210,10 @@ fun AddToPlaylistSheet(
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
           items(playlists, key = { it.id }) { playlist ->
             ListItem(
-              headlineContent = { Text(playlist.name) },
-              supportingContent = { Text("${playlist.trackCount} tracks") },
+              headlineContent = { Text(playlist.name, style = MaterialTheme.typography.titleSmall) },
+              supportingContent = {
+                Text("${playlist.trackCount} tracks", style = MaterialTheme.typography.bodyMedium)
+              },
               leadingContent = {
                 Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null)
               },
@@ -239,7 +244,8 @@ fun CreatePlaylistDialog(
       OutlinedTextField(
         value = name,
         onValueChange = { name = it },
-        label = { Text("Playlist name") },
+        textStyle = MaterialTheme.typography.bodyLarge,
+        label = { Text("Playlist name", style = MaterialTheme.typography.bodyMedium) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth().testTag("create_playlist_input"),
       )
@@ -255,12 +261,12 @@ fun CreatePlaylistDialog(
         enabled = trimmed.isNotEmpty(),
         modifier = Modifier.minimumInteractiveComponentSize().testTag("create_playlist_confirm"),
       ) {
-        Text("Create")
+        Text("Create", style = MaterialTheme.typography.labelLarge)
       }
     },
     dismissButton = {
       TextButton(onClick = onDismiss, modifier = Modifier.minimumInteractiveComponentSize()) {
-        Text("Cancel")
+        Text("Cancel", style = MaterialTheme.typography.labelLarge)
       }
     },
   )
@@ -289,7 +295,7 @@ fun PlaybackSpeedDialog(
               onSelectSpeed(speed)
               onDismiss()
             },
-            label = { Text("${speed}x") },
+            label = { Text("${speed}x", style = MaterialTheme.typography.labelMedium) },
             modifier = Modifier.minimumInteractiveComponentSize().testTag("speed_chip_$speed"),
           )
         }
@@ -297,7 +303,7 @@ fun PlaybackSpeedDialog(
     },
     confirmButton = {
       TextButton(onClick = onDismiss, modifier = Modifier.minimumInteractiveComponentSize()) {
-        Text("Close")
+        Text("Close", style = MaterialTheme.typography.labelLarge)
       }
     },
   )
@@ -327,7 +333,7 @@ fun MediaInfoDialog(
     },
     confirmButton = {
       TextButton(onClick = onDismiss, modifier = Modifier.minimumInteractiveComponentSize()) {
-        Text("Done")
+        Text("Done", style = MaterialTheme.typography.labelLarge)
       }
     },
   )
@@ -355,7 +361,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
         onClick = onDismiss,
         modifier = Modifier.minimumInteractiveComponentSize().testTag("privacy_dialog_close"),
       ) {
-        Text("Close")
+        Text("Close", style = MaterialTheme.typography.labelLarge)
       }
     },
   )
@@ -395,7 +401,7 @@ fun AboutPlayBoxDialog(onDismiss: () -> Unit) {
         onClick = onDismiss,
         modifier = Modifier.minimumInteractiveComponentSize().testTag("about_dialog_close"),
       ) {
-        Text("Close")
+        Text("Close", style = MaterialTheme.typography.labelLarge)
       }
     },
   )

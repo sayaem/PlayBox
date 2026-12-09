@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object MusicRoute
 
-@Serializable data object VideosRoute
+@Serializable data object StreamRoute
 
 @Serializable data object SearchRoute
 
@@ -27,4 +27,5 @@ data class VideoPlayerRoute(
   val folderName: String,
   val startPositionMs: Long = 0L,
   val durationMs: Long = 0L,
+  val isStream: Boolean = false,
 )

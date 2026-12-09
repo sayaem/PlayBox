@@ -20,18 +20,16 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -61,6 +59,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.R
 import com.example.ads.PlayBoxAdManager
+import com.example.core.common.StreamValidationResult
 import com.example.core.common.UiState
 import com.example.domain.model.MediaType
 import com.example.domain.model.VideoItem
@@ -73,7 +72,9 @@ import com.example.ui.components.MediaDetailsPayload
 import com.example.ui.components.MediaInfoDialog
 import com.example.ui.components.MediaOptionsBottomSheet
 import com.example.ui.components.NowPlayingSheet
+import com.example.ui.components.PlayBoxBottomBar
 import com.example.ui.components.PlayBoxMiniPlayer
+import com.example.ui.components.PlayBoxNavItem
 import com.example.ui.components.PlaybackSpeedDialog
 import com.example.ui.components.PrivacyPolicyDialog
 import com.example.ui.components.QueueBottomSheet
@@ -82,8 +83,8 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MusicScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StreamScreen
 import com.example.ui.screens.VideoPlayerScreen
-import com.example.ui.screens.VideosScreen
 import com.example.ui.theme.PlayBoxMotion
 import com.example.ui.theme.rememberReducedMotionEnabled
 import com.example.ui.viewmodel.AppViewModel
@@ -115,11 +116,11 @@ private val topLevelDestinations =
       testTag = "nav_music",
     ),
     TopLevelDestination(
-      route = VideosRoute,
-      labelRes = R.string.nav_videos,
-      selectedIcon = Icons.Filled.Movie,
-      unselectedIcon = Icons.Outlined.Movie,
-      testTag = "nav_videos",
+      route = StreamRoute,
+      labelRes = R.string.nav_stream,
+      selectedIcon = Icons.Filled.PlayCircle,
+      unselectedIcon = Icons.Outlined.PlayCircle,
+      testTag = "nav_stream",
     ),
     TopLevelDestination(
       route = SearchRoute,
@@ -173,6 +174,7 @@ fun PlayBoxNavShell(
   val favouriteIds by libraryViewModel.favouriteIds.collectAsStateWithLifecycle()
   val recentlyPlayed by libraryViewModel.recentlyPlayed.collectAsStateWithLifecycle()
   val continueWatching by libraryViewModel.continueWatching.collectAsStateWithLifecycle()
+  val recentStreams by libraryViewModel.recentStreams.collectAsStateWithLifecycle()
   val playlists by libraryViewModel.playlists.collectAsStateWithLifecycle()
   val albums by libraryViewModel.albums.collectAsStateWithLifecycle()
   val artists by libraryViewModel.artists.collectAsStateWithLifecycle()
@@ -228,6 +230,28 @@ fun PlayBoxNavShell(
         folderName = video.folderName,
         startPositionMs = video.lastPositionMs,
         durationMs = video.durationMs,
+        isStream = false,
+      )
+    )
+  }
+
+  val openStreamPlayer: (StreamValidationResult.Valid) -> Unit = { stream ->
+    appViewModel.pauseAudioIfPlaying()
+    showNowPlayingSheet = false
+    libraryViewModel.recordStreamUrl(
+      url = stream.normalizedUrl,
+      title = stream.title,
+      formatLabel = stream.formatLabel,
+    )
+    navController.navigate(
+      VideoPlayerRoute(
+        videoId = stream.normalizedUrl.hashCode().toLong(),
+        contentUri = stream.normalizedUrl,
+        title = stream.title,
+        folderName = stream.formatLabel,
+        startPositionMs = 0L,
+        durationMs = 0L,
+        isStream = true,
       )
     )
   }
@@ -244,6 +268,7 @@ fun PlayBoxNavShell(
           folderName = record.subtitle,
           startPositionMs = record.lastPositionMs,
           durationMs = record.durationMs,
+          isStream = false,
         )
       )
     } else {
@@ -252,6 +277,22 @@ fun PlayBoxNavShell(
   }
 
   val showShellChrome = !isVideoPlayerRoute && !isInPipMode
+
+  val selectedNavIndex =
+    topLevelDestinations.indexOfFirst { dest ->
+      currentDestination?.hasRoute(dest.route::class) == true
+    }
+
+  val bottomNavItems =
+    topLevelDestinations.map { dest ->
+      PlayBoxNavItem(
+        route = dest.route,
+        label = stringResource(dest.labelRes),
+        selectedIcon = dest.selectedIcon,
+        unselectedIcon = dest.unselectedIcon,
+        testTag = dest.testTag,
+      )
+    }
 
   BoxWithConstraints(modifier = modifier.fillMaxSize()) {
     val useNavRail = maxWidth >= 600.dp
@@ -270,29 +311,11 @@ fun PlayBoxNavShell(
               onTogglePlayPause = appViewModel::togglePlayPause,
               onSkipNext = appViewModel::skipToNext,
             )
-            NavigationBar(
-              containerColor = MaterialTheme.colorScheme.surfaceContainer,
-              modifier = Modifier.testTag("bottom_navigation_bar"),
-            ) {
-              topLevelDestinations.forEach { destination ->
-                val selected =
-                  currentDestination?.hasRoute(destination.route::class) == true
-                val label = stringResource(destination.labelRes)
-                NavigationBarItem(
-                  selected = selected,
-                  onClick = { navigateTopLevel(destination.route) },
-                  icon = {
-                    Icon(
-                      imageVector =
-                        if (selected) destination.selectedIcon else destination.unselectedIcon,
-                      contentDescription = label,
-                    )
-                  },
-                  label = { Text(label) },
-                  modifier = Modifier.testTag(destination.testTag),
-                )
-              }
-            }
+            PlayBoxBottomBar(
+              items = bottomNavItems,
+              selectedIndex = selectedNavIndex,
+              onSelect = { index -> navigateTopLevel(topLevelDestinations[index].route) },
+            )
           }
         }
       },
@@ -300,7 +323,7 @@ fun PlayBoxNavShell(
       Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
         if (showShellChrome && useNavRail) {
           NavigationRail(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             modifier = Modifier.testTag("navigation_rail"),
           ) {
             topLevelDestinations.forEach { destination ->
@@ -317,7 +340,7 @@ fun PlayBoxNavShell(
                     contentDescription = label,
                   )
                 },
-                label = { Text(label) },
+                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                 modifier = Modifier.testTag(destination.testTag),
               )
             }
@@ -333,13 +356,13 @@ fun PlayBoxNavShell(
                 if (reducedMotion) fadeIn(PlayBoxMotion.quickTween(true))
                 else
                   fadeIn(PlayBoxMotion.quickTween(false)) +
-                    slideInHorizontally(PlayBoxMotion.quickTween(false)) { it / 16 }
+                    slideInHorizontally(PlayBoxMotion.quickTween(false)) { it / 18 }
               },
               exitTransition = {
                 if (reducedMotion) fadeOut(PlayBoxMotion.quickTween(true))
                 else
                   fadeOut(PlayBoxMotion.quickTween(false)) +
-                    slideOutHorizontally(PlayBoxMotion.quickTween(false)) { -it / 16 }
+                    slideOutHorizontally(PlayBoxMotion.quickTween(false)) { -it / 18 }
               },
               popEnterTransition = {
                 fadeIn(PlayBoxMotion.quickTween(reducedMotion))
@@ -355,20 +378,23 @@ fun PlayBoxNavShell(
                   isOnline = isOnline,
                   nativeAd = nativeAd,
                   isMediaPlaying = playbackState.isPlaying,
-                  audioTracksState = audioTracksState,
                   videoItemsState = videoItemsState,
                   recentlyPlayed = recentlyPlayed,
                   continueWatching = continueWatching,
+                  videoFolders = videoFolders,
                   favouriteIds = favouriteIds,
-                  activeMediaId = playbackState.activeMediaId,
+                  currentSortOrder = videoSortOrder,
+                  onSortOrderChange = libraryViewModel::setVideoSortOrder,
                   onRequestPermissions = onRequestPermissions,
-                  onNavigateToMusic = { navigateTopLevel(MusicRoute) },
-                  onNavigateToVideos = { navigateTopLevel(VideosRoute) },
+                  onNavigateToSearch = { navigateTopLevel(SearchRoute) },
+                  onNavigateToStream = { navigateTopLevel(StreamRoute) },
+                  onOpenFolder = { path, name -> openCollection("video_folder", path, name) },
                   onRefreshLibrary = libraryViewModel::refreshLibrary,
-                  onPlayAudio = { track -> libraryViewModel.playAudioTrack(track) },
                   onPlayVideo = openVideoPlayer,
                   onPlayHistory = handlePlayHistory,
-                  onToggleFavourite = libraryViewModel::toggleFavourite,
+                  onToggleFavourite = { id ->
+                    libraryViewModel.toggleFavourite(id, MediaType.VIDEO)
+                  },
                   onOpenOptions = { optionsPayload = it },
                 )
               }
@@ -398,25 +424,13 @@ fun PlayBoxNavShell(
                 )
               }
 
-              composable<VideosRoute> {
-                VideosScreen(
-                  permissionStatus = permissionStatus,
-                  videoItemsState = videoItemsState,
-                  recentlyPlayed = recentlyPlayed,
-                  continueWatching = continueWatching,
-                  folders = videoFolders,
-                  favouriteIds = favouriteIds,
-                  currentSortOrder = videoSortOrder,
-                  onSortOrderChange = libraryViewModel::setVideoSortOrder,
-                  onRequestPermissions = onRequestPermissions,
-                  onRefreshLibrary = libraryViewModel::refreshLibrary,
-                  onPlayVideo = openVideoPlayer,
-                  onPlayHistory = handlePlayHistory,
-                  onToggleFavourite = { id ->
-                    libraryViewModel.toggleFavourite(id, MediaType.VIDEO)
-                  },
-                  onOpenOptions = { optionsPayload = it },
-                  onOpenFolder = { path, name -> openCollection("video_folder", path, name) },
+              composable<StreamRoute> {
+                StreamScreen(
+                  isOnline = isOnline,
+                  recentStreams = recentStreams,
+                  onPlayStream = openStreamPlayer,
+                  onRemoveRecentStream = libraryViewModel::removeRecentStream,
+                  onClearRecentStreams = libraryViewModel::clearRecentStreams,
                 )
               }
 
@@ -426,21 +440,30 @@ fun PlayBoxNavShell(
                   scope = searchScope,
                   isSearching = isSearching,
                   searchResult = searchResult,
+                  albums = albums,
+                  artists = artists,
+                  recentlyPlayed = recentlyPlayed,
                   favouriteIds = favouriteIds,
                   activeMediaId = playbackState.activeMediaId,
                   onQueryChange = libraryViewModel::onSearchQueryChange,
                   onScopeChange = libraryViewModel::setSearchScope,
                   onPlayAudio = { track -> libraryViewModel.playAudioTrack(track) },
                   onPlayVideo = openVideoPlayer,
+                  onPlayHistory = handlePlayHistory,
+                  onOpenCollection = openCollection,
                   onToggleFavourite = libraryViewModel::toggleFavourite,
                   onOpenOptions = { optionsPayload = it },
                 )
               }
 
               composable<SettingsRoute> {
+                val audioCount = (audioTracksState as? UiState.Success)?.data?.size ?: 0
+                val videoCount = (videoItemsState as? UiState.Success)?.data?.size ?: 0
                 SettingsScreen(
                   preferences = preferences,
                   permissionStatus = permissionStatus,
+                  audioCount = audioCount,
+                  videoCount = videoCount,
                   isOnline = isOnline,
                   isRewardedReady = isRewardedReady,
                   isPrivacyOptionsRequired = isPrivacyOptionsRequired,
@@ -469,6 +492,7 @@ fun PlayBoxNavShell(
                   onRememberQueueChanged = appViewModel::setRememberQueue,
                   onResumeVideoChanged = appViewModel::setResumeVideoPlayback,
                   onOpenSpeedDialog = { showSpeedDialog = true },
+                  onOpenEqualizerSheet = { showEqualizerSheet = true },
                   onRefreshLibrary = libraryViewModel::refreshLibrary,
                   onRequestPermissions = onRequestPermissions,
                   onOpenAboutDialog = { showAboutDialog = true },
@@ -506,12 +530,13 @@ fun PlayBoxNavShell(
                   }
 
                 val filteredVideos =
-                  if (route.kind == "video_folder") {
-                    allVideos.filter {
-                      (it.folderPath.ifBlank { it.folderName }) == route.key
-                    }
-                  } else {
-                    emptyList()
+                  when (route.kind) {
+                    "all_videos" -> allVideos
+                    "video_folder" ->
+                      allVideos.filter {
+                        (it.folderPath.ifBlank { it.folderName }) == route.key
+                      }
+                    else -> emptyList()
                   }
 
                 CollectionDetailScreen(
@@ -546,17 +571,20 @@ fun PlayBoxNavShell(
                   initialPositionMs = route.startPositionMs,
                   initialDurationMs = route.durationMs,
                   defaultSpeed = preferences.defaultPlaybackSpeed,
-                  resumePlaybackEnabled = preferences.resumeVideoPlayback,
+                  resumePlaybackEnabled = preferences.resumeVideoPlayback && !route.isStream,
+                  isStream = route.isStream,
                   isInPipMode = isInPipMode,
                   onSaveProgress = { pos, dur ->
-                    libraryViewModel.recordVideoProgress(
-                      videoId = route.videoId,
-                      contentUri = route.contentUri,
-                      title = route.title,
-                      folderName = route.folderName,
-                      positionMs = pos,
-                      durationMs = dur,
-                    )
+                    if (!route.isStream) {
+                      libraryViewModel.recordVideoProgress(
+                        videoId = route.videoId,
+                        contentUri = route.contentUri,
+                        title = route.title,
+                        folderName = route.folderName,
+                        positionMs = pos,
+                        durationMs = dur,
+                      )
+                    }
                   },
                   onPipAvailabilityChanged = onPipAvailabilityChanged,
                   onBack = {

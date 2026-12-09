@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,9 +39,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.BrightnessHigh
@@ -59,6 +63,7 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
@@ -87,8 +92,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -160,6 +167,7 @@ fun VideoPlayerScreen(
   onPipAvailabilityChanged: (active: Boolean, isPlaying: Boolean, width: Int, height: Int) -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
+  isStream: Boolean = false,
 ) {
   val context = LocalContext.current
   val view = LocalView.current
@@ -173,6 +181,8 @@ fun VideoPlayerScreen(
   var controlsVisible by remember { mutableStateOf(true) }
   var isLocked by remember { mutableStateOf(false) }
   var isPlaying by remember { mutableStateOf(true) }
+  var isMuted by remember { mutableStateOf(false) }
+  var isBuffering by remember { mutableStateOf(isStream) }
   var currentPositionMs by remember {
     mutableLongStateOf(if (resumePlaybackEnabled) initialPositionMs else 0L)
   }
@@ -222,6 +232,11 @@ fun VideoPlayerScreen(
 
   fun buildVideoMediaItem(subtitleUri: Uri?): MediaItem {
     val builder = MediaItem.Builder().setMediaId(videoId.toString()).setUri(contentUri)
+    val lowerUri = contentUri.lowercase()
+    when {
+      lowerUri.contains(".m3u8") -> builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+      lowerUri.contains(".mpd") -> builder.setMimeType(MimeTypes.APPLICATION_MPD)
+    }
     if (subtitleUri != null) {
       val mime = inferSubtitleMimeType(context, subtitleUri)
       val subConfig =
@@ -271,6 +286,7 @@ fun VideoPlayerScreen(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+          isBuffering = playbackState == Player.STATE_BUFFERING
           if (playbackState == Player.STATE_READY) {
             totalDurationMs = exoPlayer.duration.coerceAtLeast(totalDurationMs)
             errorMessage = null
@@ -290,9 +306,15 @@ fun VideoPlayerScreen(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+          isBuffering = false
           errorMessage =
-            error.localizedMessage
-              ?: "This video codec or container format is not supported on this device."
+            if (isStream) {
+              error.localizedMessage
+                ?: "Unable to load this stream URL. Verify network connectivity and that the URL points directly to a playable video or manifest."
+            } else {
+              error.localizedMessage
+                ?: "This video codec or container format is not supported on this device."
+            }
         }
       }
     exoPlayer.addListener(listener)
@@ -539,42 +561,62 @@ fun VideoPlayerScreen(
       )
     }
 
-    // Gesture feedback pill
+    // MX Player / PLAYit style edge vertical gesture bars & seek HUD pill
     if (!isInPipMode && gestureHudType != GestureHudType.NONE) {
-      Surface(
-        color = Color.Black.copy(alpha = 0.72f),
-        shape = CircleShape,
-        modifier = Modifier.align(Alignment.Center).padding(16.dp).testTag("video_gesture_hud"),
-      ) {
-        Row(
-          modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          when (gestureHudType) {
-            GestureHudType.BRIGHTNESS ->
-              Icon(
-                Icons.Rounded.BrightnessHigh,
-                contentDescription = "Brightness",
-                tint = Color.White,
-              )
-            GestureHudType.VOLUME ->
-              Icon(
-                Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = "Volume",
-                tint = Color.White,
-              )
-            GestureHudType.SEEK ->
-              Icon(Icons.Rounded.Forward10, contentDescription = "Seek", tint = Color.White)
-            GestureHudType.NONE -> Unit
-          }
-          Text(
-            text = gestureHudLabel,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
+      when (gestureHudType) {
+        GestureHudType.BRIGHTNESS -> {
+          VerticalEdgeGestureGauge(
+            icon = Icons.Rounded.BrightnessHigh,
+            fraction = brightnessFraction,
+            label = gestureHudLabel,
+            contentDescription = "Brightness",
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp).testTag("video_gesture_hud"),
           )
         }
+        GestureHudType.VOLUME -> {
+          VerticalEdgeGestureGauge(
+            icon =
+              if (volumeFraction <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff
+              else Icons.AutoMirrored.Rounded.VolumeUp,
+            fraction = volumeFraction,
+            label = gestureHudLabel,
+            contentDescription = "Volume",
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 24.dp).testTag("video_gesture_hud"),
+          )
+        }
+        GestureHudType.SEEK -> {
+          Surface(
+            color = Color.Black.copy(alpha = 0.78f),
+            shape = CircleShape,
+            modifier = Modifier.align(Alignment.Center).padding(16.dp).testTag("video_gesture_hud"),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.Forward10,
+                contentDescription = "Seek",
+                tint = MaterialTheme.colorScheme.primary,
+              )
+              Text(
+                text = gestureHudLabel,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+              )
+            }
+          }
+        }
+        GestureHudType.NONE -> Unit
       }
+    }
+
+    if (!isInPipMode && isBuffering && errorMessage == null) {
+      CircularProgressIndicator(
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.align(Alignment.Center).size(42.dp).testTag("video_buffering_indicator"),
+      )
     }
 
     // Error state for unsupported codecs/corrupt files
@@ -614,7 +656,7 @@ fun VideoPlayerScreen(
               onClick = onBack,
               modifier = Modifier.minimumInteractiveComponentSize(),
             ) {
-              Text("Go Back", color = Color.White)
+              Text("Go Back", style = MaterialTheme.typography.labelLarge, color = Color.White)
             }
             Button(
               onClick = {
@@ -624,7 +666,7 @@ fun VideoPlayerScreen(
               },
               modifier = Modifier.minimumInteractiveComponentSize(),
             ) {
-              Text("Retry")
+              Text("Retry", style = MaterialTheme.typography.labelLarge)
             }
           }
         }
@@ -831,9 +873,13 @@ fun VideoPlayerScreen(
                 color = Color.White,
               )
               Text(
-                text = formatDurationMs(totalDurationMs),
+                text =
+                  if (isStream && totalDurationMs <= 0L) "LIVE"
+                  else formatDurationMs(totalDurationMs),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.78f),
+                color =
+                  if (isStream && totalDurationMs <= 0L) MaterialTheme.colorScheme.tertiary
+                  else Color.White.copy(alpha = 0.78f),
               )
             }
 
@@ -851,9 +897,9 @@ fun VideoPlayerScreen(
               valueRange = 0f..maxDurFloat,
               colors =
                 SliderDefaults.colors(
-                  thumbColor = MaterialTheme.colorScheme.secondary,
-                  activeTrackColor = MaterialTheme.colorScheme.secondary,
-                  inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                  thumbColor = MaterialTheme.colorScheme.primary,
+                  activeTrackColor = MaterialTheme.colorScheme.primary,
+                  inactiveTrackColor = Color.White.copy(alpha = 0.28f),
                 ),
               modifier = Modifier.fillMaxWidth().testTag("video_seek_slider"),
             )
@@ -870,13 +916,29 @@ fun VideoPlayerScreen(
                 Icon(Icons.Rounded.Lock, contentDescription = "Lock controls", tint = Color.White)
               }
 
+              IconButton(
+                onClick = {
+                  isMuted = !isMuted
+                  exoPlayer.volume = if (isMuted) 0f else 1f
+                },
+                modifier = Modifier.minimumInteractiveComponentSize().testTag("video_mute_button"),
+              ) {
+                Icon(
+                  imageVector =
+                    if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff
+                    else Icons.AutoMirrored.Rounded.VolumeUp,
+                  contentDescription = if (isMuted) "Unmute" else "Mute",
+                  tint = if (isMuted) MaterialTheme.colorScheme.tertiary else Color.White,
+                )
+              }
+
               TextButton(
                 onClick = { showSpeedDialog = true },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("video_speed_button"),
               ) {
-                Icon(Icons.Rounded.Speed, contentDescription = null, tint = Color.White)
+                Icon(Icons.Rounded.Speed, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("${playbackSpeed}x", color = Color.White)
+                Text("${playbackSpeed}x", style = MaterialTheme.typography.labelLarge, color = Color.White)
               }
 
               TextButton(
@@ -886,9 +948,9 @@ fun VideoPlayerScreen(
                 },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("video_aspect_button"),
               ) {
-                Icon(Icons.Rounded.AspectRatio, contentDescription = null, tint = Color.White)
+                Icon(Icons.Rounded.AspectRatio, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text(aspectMode.label, color = Color.White)
+                Text(aspectMode.label, style = MaterialTheme.typography.labelLarge, color = Color.White)
               }
 
               IconButton(
@@ -901,7 +963,7 @@ fun VideoPlayerScreen(
                   contentDescription = "Subtitles",
                   tint =
                     if (!subtitlesDisabled && (subtitleTracks.any { it.isSelected } || externalSubtitleUri != null)) {
-                      MaterialTheme.colorScheme.secondary
+                      MaterialTheme.colorScheme.primary
                     } else {
                       Color.White
                     },
@@ -980,19 +1042,21 @@ fun VideoPlayerScreen(
   if (showInfoDialog) {
     AlertDialog(
       onDismissRequest = { showInfoDialog = false },
-      title = { Text("Video Information") },
+      title = { Text("Video Information", style = MaterialTheme.typography.titleLarge) },
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          Text("Title: $title")
-          Text("Folder: $folderName")
-          Text("Resolution: ${videoWidth}x${videoHeight}")
-          Text("Duration: ${formatDurationMs(totalDurationMs)}")
-          Text("Aspect Mode: ${aspectMode.label}")
-          Text("Speed: ${playbackSpeed}x")
+          Text("Title: $title", style = MaterialTheme.typography.bodyLarge)
+          Text("Folder: $folderName", style = MaterialTheme.typography.bodyMedium)
+          Text("Resolution: ${videoWidth}x${videoHeight}", style = MaterialTheme.typography.bodyMedium)
+          Text("Duration: ${formatDurationMs(totalDurationMs)}", style = MaterialTheme.typography.bodyMedium)
+          Text("Aspect Mode: ${aspectMode.label}", style = MaterialTheme.typography.bodyMedium)
+          Text("Speed: ${playbackSpeed}x", style = MaterialTheme.typography.bodyMedium)
         }
       },
       confirmButton = {
-        TextButton(onClick = { showInfoDialog = false }) { Text("Close") }
+        TextButton(onClick = { showInfoDialog = false }) {
+          Text("Close", style = MaterialTheme.typography.labelLarge)
+        }
       },
     )
   }
@@ -1008,7 +1072,7 @@ private fun VideoSpeedDialog(
   val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Video Speed") },
+    title = { Text("Video Speed", style = MaterialTheme.typography.titleLarge) },
     text = {
       FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1021,13 +1085,17 @@ private fun VideoSpeedDialog(
               onSelectSpeed(speed)
               onDismiss()
             },
-            label = { Text("${speed}x") },
+            label = { Text("${speed}x", style = MaterialTheme.typography.labelMedium) },
             modifier = Modifier.minimumInteractiveComponentSize(),
           )
         }
       }
     },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    confirmButton = {
+      TextButton(onClick = onDismiss) {
+        Text("Close", style = MaterialTheme.typography.labelLarge)
+      }
+    },
   )
 }
 
@@ -1049,15 +1117,24 @@ private fun SubtitleSelectionSheet(
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
       )
       ListItem(
-        headlineContent = { Text("Off") },
-        supportingContent = { if (subtitlesDisabled) Text("Selected") else null },
+        headlineContent = { Text("Off", style = MaterialTheme.typography.titleSmall) },
+        supportingContent = {
+          if (subtitlesDisabled) Text("Selected", style = MaterialTheme.typography.bodyMedium)
+          else null
+        },
         leadingContent = { Icon(Icons.Rounded.Subtitles, contentDescription = null) },
         modifier = Modifier.clickable(onClick = onDisableSubtitles),
       )
       tracks.forEach { track ->
         ListItem(
-          headlineContent = { Text(track.label) },
-          supportingContent = { if (!subtitlesDisabled && track.isSelected) Text("Selected") else null },
+          headlineContent = { Text(track.label, style = MaterialTheme.typography.titleSmall) },
+          supportingContent = {
+            if (!subtitlesDisabled && track.isSelected) {
+              Text("Selected", style = MaterialTheme.typography.bodyMedium)
+            } else {
+              null
+            }
+          },
           leadingContent = { Icon(Icons.Rounded.ClosedCaption, contentDescription = null) },
           modifier = Modifier.clickable { onSelectTrack(track) },
         )
@@ -1072,7 +1149,10 @@ private fun SubtitleSelectionSheet(
             .minimumInteractiveComponentSize()
             .testTag("pick_external_subtitle_button"),
       ) {
-        Text("Load External Subtitle (.srt / .vtt / .ass)")
+        Text(
+          text = "Load External Subtitle (.srt / .vtt / .ass)",
+          style = MaterialTheme.typography.labelLarge,
+        )
       }
     }
   }
@@ -1112,6 +1192,58 @@ private fun inferSubtitleMimeType(context: Context, uri: Uri): String {
     mime.contains("vtt") || path.endsWith(".vtt") -> MimeTypes.TEXT_VTT
     mime.contains("ssa") || path.endsWith(".ssa") || path.endsWith(".ass") -> MimeTypes.TEXT_SSA
     else -> MimeTypes.APPLICATION_SUBRIP
+  }
+}
+
+@Composable
+private fun VerticalEdgeGestureGauge(
+  icon: ImageVector,
+  fraction: Float,
+  label: String,
+  contentDescription: String,
+  modifier: Modifier = Modifier,
+) {
+  val clamped = fraction.coerceIn(0f, 1f)
+  Surface(
+    color = Color.Black.copy(alpha = 0.78f),
+    shape = RoundedCornerShape(16.dp),
+    modifier = modifier,
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(20.dp),
+      )
+      Box(
+        modifier =
+          Modifier
+            .width(4.dp)
+            .height(104.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.22f)),
+        contentAlignment = Alignment.BottomCenter,
+      ) {
+        Box(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .fillMaxHeight(clamped)
+              .clip(CircleShape)
+              .background(MaterialTheme.colorScheme.primary),
+        )
+      }
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+      )
+    }
   }
 }
 

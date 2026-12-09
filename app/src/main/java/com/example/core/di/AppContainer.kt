@@ -43,6 +43,7 @@ class AppContainer(context: Context) {
       mediaHistoryDao = database.mediaHistoryDao(),
       favouriteMediaDao = database.favouriteMediaDao(),
       playlistDao = database.playlistDao(),
+      streamHistoryDao = database.streamHistoryDao(),
       preferencesDataSource = preferencesDataSource,
       errorHandler = errorHandler,
     )

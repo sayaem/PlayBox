@@ -85,3 +85,11 @@ data class QueueItemEntity(
   val artworkUri: String?,
   val durationMs: Long,
 )
+
+@Entity(tableName = "stream_history")
+data class StreamHistoryEntity(
+  @PrimaryKey val url: String,
+  val title: String,
+  val formatLabel: String,
+  val lastPlayedAtMs: Long,
+)

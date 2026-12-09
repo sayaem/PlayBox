@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,6 +23,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.res.ResourcesCompat
+import com.example.R
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 
@@ -50,11 +53,16 @@ fun PlayBoxNativeAdCard(
 
   Surface(
     color = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape = MaterialTheme.shapes.large,
+    shape = MaterialTheme.shapes.medium,
+    border =
+      BorderStroke(
+        width = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+      ),
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(MaterialTheme.shapes.large)
+        .clip(MaterialTheme.shapes.medium)
         .testTag("playbox_native_ad_card"),
   ) {
     AndroidView(
@@ -123,17 +131,22 @@ private fun createNativeAdView(context: Context): NativeAdView {
     gravity = Gravity.CENTER_VERTICAL
   }
 
+  val manropeRegular = ResourcesCompat.getFont(context, R.font.manrope)
+  val manropeBold =
+    manropeRegular?.let { Typeface.create(it, Typeface.BOLD) } ?: Typeface.DEFAULT_BOLD
+
   val adBadge = TextView(context).apply {
     tag = "ad_badge"
     text = "Ad"
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-    typeface = Typeface.DEFAULT_BOLD
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+    typeface = manropeRegular ?: Typeface.DEFAULT
     setPadding(dp(6), dp(1), dp(6), dp(1))
   }
 
   val advertiserView = TextView(context).apply {
     tag = "ad_advertiser"
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+    typeface = manropeRegular ?: Typeface.DEFAULT
     maxLines = 1
     ellipsize = TextUtils.TruncateAt.END
     setPadding(dp(6), 0, 0, 0)
@@ -144,15 +157,16 @@ private fun createNativeAdView(context: Context): NativeAdView {
 
   val headlineView = TextView(context).apply {
     tag = "ad_headline"
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-    typeface = Typeface.DEFAULT_BOLD
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+    typeface = manropeBold
     maxLines = 1
     ellipsize = TextUtils.TruncateAt.END
   }
 
   val bodyView = TextView(context).apply {
     tag = "ad_body"
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+    typeface = manropeRegular ?: Typeface.DEFAULT
     maxLines = 2
     ellipsize = TextUtils.TruncateAt.END
   }
@@ -164,7 +178,8 @@ private fun createNativeAdView(context: Context): NativeAdView {
   val ctaButton = Button(context).apply {
     tag = "ad_cta"
     isAllCaps = false
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+    typeface = manropeRegular ?: Typeface.DEFAULT
     minHeight = dp(38)
     setPadding(dp(14), dp(4), dp(14), dp(4))
     layoutParams =

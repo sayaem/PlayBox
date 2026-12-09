@@ -8,90 +8,140 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val SpaceGroteskFontFamily = FontFamily(
-  Font(R.font.space_grotesk, FontWeight.Normal),
-  Font(R.font.space_grotesk, FontWeight.Medium),
-  Font(R.font.space_grotesk, FontWeight.SemiBold),
-  Font(R.font.space_grotesk, FontWeight.Bold),
-)
+val ManropeFontFamily =
+  FontFamily(
+    Font(R.font.manrope, FontWeight.Normal),
+  )
 
-val PlusJakartaSansFontFamily = FontFamily(
-  Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-  Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-  Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-  Font(R.font.plus_jakarta_sans, FontWeight.Bold),
-)
+val PlayBoxWordmarkStyle =
+  TextStyle(
+    fontFamily = ManropeFontFamily,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 32.sp,
+    lineHeight = 36.sp,
+    letterSpacing = (-0.85).sp,
+  )
 
 val PlayBoxTypography =
   Typography(
-    displaySmall =
+    displayLarge =
       TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.5).sp,
       ),
+    displayMedium =
+      TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.4).sp,
+      ),
+    displaySmall =
+      TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.3).sp,
+      ),
+    headlineLarge =
+      TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.3).sp,
+      ),
     headlineMedium =
       TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.25).sp,
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.3).sp,
       ),
     headlineSmall =
       TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.2).sp,
       ),
     titleLarge =
       TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.15).sp,
       ),
     titleMedium =
       TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.1.sp,
+        fontSize = 14.5.sp,
+        lineHeight = 19.sp,
+        letterSpacing = (-0.05).sp,
+      ),
+    titleSmall =
+      TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
       ),
     bodyLarge =
       TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.15.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.sp,
       ),
     bodyMedium =
       TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
-        letterSpacing = 0.2.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.1.sp,
+      ),
+    bodySmall =
+      TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.15.sp,
       ),
     labelLarge =
       TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.1.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.05.sp,
+      ),
+    labelMedium =
+      TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.15.sp,
       ),
     labelSmall =
       TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.4.sp,
+        fontSize = 10.5.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.2.sp,
       ),
   )

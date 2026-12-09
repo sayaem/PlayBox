@@ -12,6 +12,7 @@ import com.example.data.local.db.entity.MediaHistoryEntity
 import com.example.data.local.db.entity.PlaylistEntity
 import com.example.data.local.db.entity.PlaylistItemCrossRef
 import com.example.data.local.db.entity.QueueItemEntity
+import com.example.data.local.db.entity.StreamHistoryEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -160,4 +161,19 @@ interface QueueDao {
     clearQueue()
     if (items.isNotEmpty()) insertQueue(items)
   }
+}
+
+@Dao
+interface StreamHistoryDao {
+  @Query("SELECT * FROM stream_history ORDER BY lastPlayedAtMs DESC LIMIT :limit")
+  fun observeRecentStreams(limit: Int = 20): Flow<List<StreamHistoryEntity>>
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  suspend fun upsertStream(entity: StreamHistoryEntity)
+
+  @Query("DELETE FROM stream_history WHERE url = :url")
+  suspend fun deleteByUrl(url: String)
+
+  @Query("DELETE FROM stream_history")
+  suspend fun clearAll()
 }

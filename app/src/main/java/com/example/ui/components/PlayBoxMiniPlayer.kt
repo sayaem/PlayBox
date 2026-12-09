@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -58,7 +61,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,26 +97,35 @@ fun PlayBoxMiniPlayer(
       else slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(PlayBoxMotion.quickTween(false)),
     modifier = modifier,
   ) {
+    // Flush full-width docked mini-player anchored directly above BottomBar
     Surface(
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      tonalElevation = 6.dp,
-      shadowElevation = 8.dp,
-      shape = MaterialTheme.shapes.large,
+      color = MaterialTheme.colorScheme.surfaceContainerLow,
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = 12.dp, vertical = 6.dp)
-          .clip(MaterialTheme.shapes.large)
           .clickable(onClick = onExpandClick)
           .testTag("mini_player_bar"),
     ) {
-      Column {
+      Column(modifier = Modifier.fillMaxWidth()) {
+        val progress =
+          if (playbackState.durationMs > 0L) {
+            (playbackState.positionMs.toFloat() / playbackState.durationMs).coerceIn(0f, 1f)
+          } else {
+            0f
+          }
+        LinearProgressIndicator(
+          progress = { progress },
+          modifier = Modifier.fillMaxWidth().height(2.dp),
+          color = MaterialTheme.colorScheme.primary,
+          trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        )
+
         Row(
           modifier =
             Modifier
               .fillMaxWidth()
               .height(PlayBoxDimens.MiniPlayerHeight)
-              .padding(horizontal = 12.dp),
+              .padding(start = 14.dp, end = 6.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -117,16 +133,24 @@ fun PlayBoxMiniPlayer(
             artworkUri = playbackState.artworkUri,
             mediaType = playbackState.activeMediaType ?: MediaType.AUDIO,
             contentDescription = playbackState.title,
-            modifier = Modifier.size(46.dp),
+            shape = MaterialTheme.shapes.small,
+            modifier =
+              Modifier
+                .size(40.dp)
+                .border(
+                  width = 0.75.dp,
+                  color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+                  shape = MaterialTheme.shapes.small,
+                ),
           )
 
           Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
           ) {
             Text(
               text = playbackState.title.ifBlank { "Now Playing" },
-              style = MaterialTheme.typography.titleMedium,
+              style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -172,19 +196,6 @@ fun PlayBoxMiniPlayer(
             )
           }
         }
-
-        val progress =
-          if (playbackState.durationMs > 0L) {
-            (playbackState.positionMs.toFloat() / playbackState.durationMs).coerceIn(0f, 1f)
-          } else {
-            0f
-          }
-        LinearProgressIndicator(
-          progress = { progress },
-          modifier = Modifier.fillMaxWidth().height(2.5.dp),
-          color = MaterialTheme.colorScheme.secondary,
-          trackColor = MaterialTheme.colorScheme.outlineVariant,
-        )
       }
     }
   }
@@ -210,23 +221,49 @@ fun NowPlayingSheet(
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val reducedMotion = rememberReducedMotionEnabled()
+  val ambientColor by
+    rememberArtworkAmbientColor(
+      artworkUri = playbackState.artworkUri,
+      fallbackColor = MaterialTheme.colorScheme.primary,
+    )
+  val isDarkSurface = MaterialTheme.colorScheme.surfaceContainerLow.luminance() < 0.5f
   var isDragging by remember { mutableStateOf(false) }
   var dragPosition by remember { mutableFloatStateOf(0f) }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.testTag("now_playing_sheet"),
   ) {
-    Column(
+    Box(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = 24.dp)
-          .padding(bottom = 28.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
+          .drawBehind {
+            val glowAlpha = if (isDarkSurface) 0.22f else 0.08f
+            drawRect(
+              brush =
+                Brush.radialGradient(
+                  colors =
+                    listOf(
+                      ambientColor.copy(alpha = glowAlpha),
+                      Color.Transparent,
+                    ),
+                  center = Offset(size.width * 0.5f, size.height * 0.30f),
+                  radius = size.width * 0.88f,
+                ),
+            )
+          },
     ) {
+      Column(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -242,8 +279,8 @@ fun NowPlayingSheet(
           )
         }
         Text(
-          text = "NOW PLAYING",
-          style = MaterialTheme.typography.labelLarge,
+          text = "Now Playing",
+          style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         IconButton(
@@ -261,7 +298,7 @@ fun NowPlayingSheet(
         }
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(8.dp))
 
       AnimatedContent(
         targetState = playbackState.activeMediaId ?: -1L,
@@ -271,23 +308,19 @@ fun NowPlayingSheet(
         },
         label = "artwork_transition",
       ) { _ ->
-        Box(
+        Surface(
+          color = MaterialTheme.colorScheme.surfaceContainer,
+          shape = MaterialTheme.shapes.large,
+          border =
+            BorderStroke(
+              width = 1.dp,
+              color = ambientColor.copy(alpha = 0.38f),
+            ),
           modifier =
             Modifier
               .fillMaxWidth(0.72f)
-              .widthIn(max = 296.dp)
-              .aspectRatio(1f)
-              .background(
-                Brush.radialGradient(
-                  colors =
-                    listOf(
-                      MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                      MaterialTheme.colorScheme.surface,
-                    )
-                ),
-                shape = MaterialTheme.shapes.extraLarge,
-              )
-              .padding(6.dp),
+              .widthIn(max = 280.dp)
+              .aspectRatio(1f),
         ) {
           PlayBoxMediaArtwork(
             artworkUri = playbackState.artworkUri,
@@ -295,7 +328,7 @@ fun NowPlayingSheet(
             contentDescription = playbackState.title,
             shape = MaterialTheme.shapes.large,
             iconSize = 64.dp,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
           )
         }
       }
@@ -314,7 +347,7 @@ fun NowPlayingSheet(
       Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
       ) {
         Text(
           text = playbackState.title.ifBlank { "No track selected" },
@@ -332,7 +365,7 @@ fun NowPlayingSheet(
         )
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(10.dp))
 
       val durationFloat = playbackState.durationMs.coerceAtLeast(1L).toFloat()
       val sliderValue =
@@ -350,6 +383,12 @@ fun NowPlayingSheet(
           onSeekTo(dragPosition.toLong())
         },
         valueRange = 0f..durationFloat,
+        colors =
+          SliderDefaults.colors(
+            thumbColor = MaterialTheme.colorScheme.primary,
+            activeTrackColor = MaterialTheme.colorScheme.primary,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
         modifier = Modifier.fillMaxWidth().testTag("now_playing_slider"),
       )
 
@@ -454,31 +493,44 @@ fun NowPlayingSheet(
       ) {
         OutlinedButton(
           onClick = onOpenSpeedDialog,
+          border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
           modifier = Modifier.minimumInteractiveComponentSize().testTag("now_playing_speed_button"),
         ) {
-          Icon(imageVector = Icons.Rounded.Speed, contentDescription = null)
+          Icon(imageVector = Icons.Rounded.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.size(6.dp))
-          Text(text = "${playbackState.playbackSpeed}x")
+          Text(
+            text = "${playbackState.playbackSpeed}x",
+            style = MaterialTheme.typography.labelLarge,
+          )
         }
 
         OutlinedButton(
           onClick = onOpenEqualizerSheet,
+          border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
           modifier = Modifier.minimumInteractiveComponentSize().testTag("now_playing_eq_button"),
         ) {
-          Icon(imageVector = Icons.Rounded.Equalizer, contentDescription = null)
+          Icon(imageVector = Icons.Rounded.Equalizer, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.size(6.dp))
-          Text(text = "EQ")
+          Text(
+            text = "EQ",
+            style = MaterialTheme.typography.labelLarge,
+          )
         }
 
         OutlinedButton(
           onClick = onOpenQueueSheet,
+          border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
           modifier = Modifier.minimumInteractiveComponentSize().testTag("now_playing_queue_button"),
         ) {
-          Icon(imageVector = Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null)
+          Icon(imageVector = Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.size(6.dp))
-          Text(text = "Queue (${playbackState.queue.size})")
+          Text(
+            text = "Queue (${playbackState.queue.size})",
+            style = MaterialTheme.typography.labelLarge,
+          )
         }
       }
+    }
     }
   }
 }

@@ -2,23 +2,28 @@ package com.example
 
 import android.app.PictureInPictureParams
 import android.content.res.Configuration
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.permissions.MediaPermissionHelper
+import com.example.domain.model.ThemeMode
 import com.example.ui.navigation.PlayBoxNavShell
 import com.example.ui.theme.PlayBoxTheme
 import com.example.ui.viewmodel.AppViewModel
@@ -70,6 +75,24 @@ class MainActivity : ComponentActivity() {
         appViewModel.errors.collect { error ->
           snackbarHostState.showSnackbar(error.message)
         }
+      }
+
+      val systemInDark = isSystemInDarkTheme()
+      val resolvedDarkTheme =
+        when (preferences.themeMode) {
+          ThemeMode.SYSTEM -> systemInDark
+          ThemeMode.DARK -> true
+          ThemeMode.LIGHT -> false
+        }
+
+      SideEffect {
+        val barStyle =
+          if (resolvedDarkTheme) {
+            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+          } else {
+            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+          }
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
       }
 
       PlayBoxTheme(

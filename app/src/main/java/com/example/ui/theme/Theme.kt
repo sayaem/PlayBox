@@ -15,16 +15,16 @@ import com.example.domain.model.ThemeMode
 
 private val PlayBoxDarkColorScheme =
   darkColorScheme(
-    primary = ElectricIndigoBright,
-    onPrimary = DarkBackground,
-    primaryContainer = ElectricIndigoDeep,
-    onPrimaryContainer = Color(0xFFE0E7FF),
-    secondary = LuminousCyan,
-    onSecondary = DarkBackground,
-    secondaryContainer = Color(0xFF0E3A4A),
-    onSecondaryContainer = Color(0xFFCFFAFE),
-    tertiary = AccentCoral,
-    onTertiary = DarkBackground,
+    primary = ChampagneAmber,
+    onPrimary = Color(0xFF1A1205),
+    primaryContainer = ChampagneAmberContainer,
+    onPrimaryContainer = ChampagneAmberOnContainer,
+    secondary = SandGold,
+    onSecondary = Color(0xFF1B140A),
+    secondaryContainer = Color(0xFF282118),
+    onSecondaryContainer = Color(0xFFEDE0CE),
+    tertiary = SoftCoral,
+    onTertiary = Color(0xFF240907),
     background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
@@ -39,20 +39,20 @@ private val PlayBoxDarkColorScheme =
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     error = ErrorRedDark,
-    onError = DarkBackground,
+    onError = Color.Black,
   )
 
 private val PlayBoxLightColorScheme =
   lightColorScheme(
-    primary = ElectricIndigo,
+    primary = ChampagneAmberLightMode,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0E7FF),
-    onPrimaryContainer = ElectricIndigoDeep,
-    secondary = LuminousCyanDark,
+    primaryContainer = ChampagneAmberLightContainer,
+    onPrimaryContainer = ChampagneAmberLightOnContainer,
+    secondary = SandGoldDark,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFCFFAFE),
-    onSecondaryContainer = Color(0xFF0E3A4A),
-    tertiary = AccentCoral,
+    secondaryContainer = Color(0xFFF3ECE1),
+    onSecondaryContainer = Color(0xFF362612),
+    tertiary = SoftCoralLightMode,
     onTertiary = Color.White,
     background = LightBackground,
     onBackground = LightOnSurface,
@@ -104,14 +104,14 @@ fun PlayBoxTheme(
             primary = EmeraldAccentBright,
             primaryContainer = EmeraldAccentDeep,
             onPrimaryContainer = Color(0xFFD1FAE5),
-            secondary = LuminousCyan,
+            secondary = ChampagneAmber,
           )
         } else {
           baseColorScheme.copy(
             primary = EmeraldAccent,
             primaryContainer = Color(0xFFD1FAE5),
             onPrimaryContainer = EmeraldAccentDeep,
-            secondary = LuminousCyanDark,
+            secondary = ChampagneAmberLightMode,
           )
         }
       AccentPalette.AMETHYST ->
@@ -120,14 +120,14 @@ fun PlayBoxTheme(
             primary = AmethystAccentBright,
             primaryContainer = AmethystAccentDeep,
             onPrimaryContainer = Color(0xFFF3E8FF),
-            secondary = AccentCoral,
+            secondary = SoftCoral,
           )
         } else {
           baseColorScheme.copy(
             primary = AmethystAccent,
             primaryContainer = Color(0xFFF3E8FF),
             onPrimaryContainer = AmethystAccentDeep,
-            secondary = AccentCoral,
+            secondary = SoftCoralLightMode,
           )
         }
       AccentPalette.SUNSET ->
@@ -136,14 +136,14 @@ fun PlayBoxTheme(
             primary = SunsetAccentBright,
             primaryContainer = SunsetAccentDeep,
             onPrimaryContainer = Color(0xFFFFEDD5),
-            secondary = AccentCoral,
+            secondary = SoftCoral,
           )
         } else {
           baseColorScheme.copy(
             primary = SunsetAccent,
             primaryContainer = Color(0xFFFFEDD5),
             onPrimaryContainer = SunsetAccentDeep,
-            secondary = AccentCoral,
+            secondary = SoftCoralLightMode,
           )
         }
     }

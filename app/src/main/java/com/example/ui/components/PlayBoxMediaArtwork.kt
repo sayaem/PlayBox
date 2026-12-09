@@ -54,28 +54,22 @@ private fun FallbackArtworkSurface(
   mediaType: MediaType,
   iconSize: Dp,
 ) {
-  val primary = MaterialTheme.colorScheme.primary
-  val secondary = MaterialTheme.colorScheme.secondary
-  val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-  val brush =
-    Brush.linearGradient(
-      colors =
-        if (mediaType == MediaType.AUDIO) {
-          listOf(primary.copy(alpha = 0.28f), surfaceHigh)
-        } else {
-          listOf(secondary.copy(alpha = 0.24f), surfaceHigh)
-        }
-    )
+  val tint =
+    if (mediaType == MediaType.AUDIO) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 
   Box(
-    modifier = Modifier.fillMaxSize().background(brush),
+    modifier =
+      Modifier
+        .fillMaxSize()
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     contentAlignment = Alignment.Center,
   ) {
     Icon(
       imageVector =
         if (mediaType == MediaType.AUDIO) Icons.Rounded.MusicNote else Icons.Rounded.Movie,
       contentDescription = null,
-      tint = if (mediaType == MediaType.AUDIO) primary else secondary,
+      tint = tint,
       modifier = Modifier.size(iconSize),
     )
   }

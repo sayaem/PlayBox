@@ -159,4 +159,45 @@ class ExampleRobolectricTest {
     viewModel.onSearchQueryChange("ambient")
     assertEquals("ambient", viewModel.searchQuery.value)
   }
+
+  @Test
+  fun `stream url validator supports direct streams and rejects website watch pages`() {
+    val hlsResult =
+      com.example.core.common.StreamUrlValidator.validate(
+        "https://cdn.example.com/cinema/trailer_master.m3u8"
+      )
+    assertTrue(hlsResult is com.example.core.common.StreamValidationResult.Valid)
+    assertEquals("HLS", (hlsResult as com.example.core.common.StreamValidationResult.Valid).formatLabel)
+
+    val dashResult =
+      com.example.core.common.StreamUrlValidator.validate("https://media.example.org/clip.mpd")
+    assertTrue(dashResult is com.example.core.common.StreamValidationResult.Valid)
+    assertEquals("DASH", (dashResult as com.example.core.common.StreamValidationResult.Valid).formatLabel)
+
+    val watchPageResult =
+      com.example.core.common.StreamUrlValidator.validate("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    assertTrue(watchPageResult is com.example.core.common.StreamValidationResult.Invalid)
+
+    val badSchemeResult =
+      com.example.core.common.StreamUrlValidator.validate("ftp://files.example.com/movie.mp4")
+    assertTrue(badSchemeResult is com.example.core.common.StreamValidationResult.Invalid)
+  }
+
+  @Test
+  fun `recent streams persist and remove cleanly in room`() = runTest {
+    val app = ApplicationProvider.getApplicationContext<PlayBoxApplication>()
+    val repo = app.container.mediaLibraryRepository
+    repo.recordStreamUrl(
+      url = "https://example.com/sample.mp4",
+      title = "Sample",
+      formatLabel = "MP4",
+    )
+    val initial = repo.observeRecentStreams().first()
+    assertEquals(1, initial.size)
+    assertEquals("https://example.com/sample.mp4", initial.first().url)
+
+    repo.removeRecentStream("https://example.com/sample.mp4")
+    val afterRemove = repo.observeRecentStreams().first()
+    assertTrue(afterRemove.isEmpty())
+  }
 }

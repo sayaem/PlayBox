@@ -10,12 +10,14 @@ import com.example.data.local.db.dao.CachedMediaDao
 import com.example.data.local.db.dao.FavouriteMediaDao
 import com.example.data.local.db.dao.MediaHistoryDao
 import com.example.data.local.db.dao.PlaylistDao
+import com.example.data.local.db.dao.StreamHistoryDao
 import com.example.data.local.db.entity.CachedAudioEntity
 import com.example.data.local.db.entity.CachedVideoEntity
 import com.example.data.local.db.entity.FavouriteMediaEntity
 import com.example.data.local.db.entity.MediaHistoryEntity
 import com.example.data.local.db.entity.PlaylistEntity
 import com.example.data.local.db.entity.PlaylistItemCrossRef
+import com.example.data.local.db.entity.StreamHistoryEntity
 import com.example.data.mediastore.MediaStoreDataSource
 import com.example.domain.model.AudioTrack
 import com.example.domain.model.MediaType
@@ -25,6 +27,7 @@ import com.example.domain.model.VideoItem
 import com.example.domain.repository.LibrarySearchResult
 import com.example.domain.repository.MediaHistoryRecord
 import com.example.domain.repository.MediaLibraryRepository
+import com.example.domain.repository.StreamHistoryRecord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -48,6 +51,7 @@ class MediaLibraryRepositoryImpl(
   private val mediaHistoryDao: MediaHistoryDao,
   private val favouriteMediaDao: FavouriteMediaDao,
   private val playlistDao: PlaylistDao,
+  private val streamHistoryDao: StreamHistoryDao,
   private val preferencesDataSource: PlayBoxPreferencesDataSource,
   private val errorHandler: AppErrorHandler,
 ) : MediaLibraryRepository {
@@ -288,6 +292,41 @@ class MediaLibraryRepositoryImpl(
   override suspend fun deletePlaylist(playlistId: Long) {
     playlistDao.clearPlaylistItems(playlistId)
     playlistDao.deletePlaylist(playlistId)
+  }
+
+  override fun observeRecentStreams(limit: Int): Flow<List<StreamHistoryRecord>> =
+    streamHistoryDao.observeRecentStreams(limit).map { entities ->
+      entities.map { entity ->
+        StreamHistoryRecord(
+          url = entity.url,
+          title = entity.title,
+          formatLabel = entity.formatLabel,
+          lastPlayedAtMs = entity.lastPlayedAtMs,
+        )
+      }
+    }
+
+  override suspend fun recordStreamUrl(url: String, title: String, formatLabel: String) {
+    runCatching {
+      streamHistoryDao.upsertStream(
+        StreamHistoryEntity(
+          url = url,
+          title = title,
+          formatLabel = formatLabel,
+          lastPlayedAtMs = System.currentTimeMillis(),
+        )
+      )
+    }.onFailure { errorHandler.report(AppError.StorageFailed(cause = it)) }
+  }
+
+  override suspend fun removeRecentStream(url: String) {
+    runCatching { streamHistoryDao.deleteByUrl(url) }
+      .onFailure { errorHandler.report(AppError.StorageFailed(cause = it)) }
+  }
+
+  override suspend fun clearRecentStreams() {
+    runCatching { streamHistoryDao.clearAll() }
+      .onFailure { errorHandler.report(AppError.StorageFailed(cause = it)) }
   }
 
   private fun CachedAudioEntity.toDomain(): AudioTrack =

@@ -32,6 +32,13 @@ data class MediaHistoryRecord(
   val lastPlayedAtMs: Long,
 )
 
+data class StreamHistoryRecord(
+  val url: String,
+  val title: String,
+  val formatLabel: String,
+  val lastPlayedAtMs: Long,
+)
+
 interface MediaLibraryRepository {
   fun observeAudioTracks(sortOrder: SortOrder = SortOrder.TITLE_ASC): Flow<UiState<List<AudioTrack>>>
 
@@ -71,6 +78,14 @@ interface MediaLibraryRepository {
   suspend fun removeTrackFromPlaylist(playlistId: Long, mediaId: Long)
 
   suspend fun deletePlaylist(playlistId: Long)
+
+  fun observeRecentStreams(limit: Int = 20): Flow<List<StreamHistoryRecord>>
+
+  suspend fun recordStreamUrl(url: String, title: String, formatLabel: String)
+
+  suspend fun removeRecentStream(url: String)
+
+  suspend fun clearRecentStreams()
 }
 
 interface UserPreferencesRepository {
